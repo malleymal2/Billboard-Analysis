@@ -1,0 +1,92 @@
+---
+title: "Billboard Analysis"
+author: "Malachi Chunn"
+format: html
+embed-resources: true
+---
+
+```{r}
+#| label: setup
+#| message: false
+
+library(tidyverse)
+library(gt)
+library(readxl)
+
+```
+
+```{r}
+#| label: p5-wrangle
+#| message: false
+
+tuesdata <- tidytuesdayR::tt_load('2025-08-26')
+billboard <- tuesdata$billboard
+topics <- tuesdata$topics
+```
+
+Over the past 75 years, Billboard #1 songs have reflected shifting cultural tastes and industry trends. One pattern is the change in song longevity: earlier decades often saw songs remain at #1 for shorter spans, while more recent hits dominate the charts for extended periods. This strongly suggests both evolving listening habits and emphasizes the impact of streaming platforms. For example, Lil Nas X’s Old Town Road held the #1 spot for a record 19 weeks, far surpassing most earlier hits. We also have to take into the count that Old Town Road is a mixed genre song which more recently has been a huge factor because of the overwhelming feeling of needing to be "cultured"[^1]. Comparing this to classics like Elvis Presley’s Hound Dog highlights how the dynamics of chart success have changed. The distribution of weeks at #1 shows that most songs peak briefly, but a handful achieve extraordinary staying power. By annotating Old Town Road in the visualization, we can see how it stands out relative to other songs. This exploration underscores how Billboard data captures both fleeting popularity and enduring cultural moments[^2].
+
+```{r}
+glimpse(billboard)
+```
+
+
+```{r}
+#| label: p5-summary
+#| message: false
+
+billboard %>%
+  summarize(
+    avg_weeks = mean(weeks_at_number_one, na.rm = TRUE),
+    max_weeks = max(weeks_at_number_one, na.rm = TRUE),
+    n_songs   = n()
+  ) %>%
+  gt() %>%
+  tab_header(title = "Summary of Billboard #1 Song Longevity") %>%
+  fmt_number(columns = c(avg_weeks, max_weeks), decimals = 1)
+```
+
+```{r}
+#| label: p5-plot1
+#| fig-alt: "Histogram of weeks songs spent at #1 on Billboard chart."
+#| message: false
+
+ggplot(billboard, aes(x = weeks_at_number_one)) +
+  geom_histogram(binwidth = 1, fill = "#1b9e77", color = "white") +
+  labs(
+    title = "Distribution of weeks at #1 (Billboard Hot 100)",
+    x = "Weeks at #1",
+    y = "Number of songs"
+  ) +
+  theme_minimal(base_size = 14)
+```
+
+This histogram shows that most songs spend only a few weeks at the top of the Billboard chart. A small number of songs, however, achieve much longer runs, highlighting their exceptional popularity.
+
+```{r}
+library(lubridate)
+
+billboard <- billboard %>%
+  mutate(year = year(date))
+```
+
+```{r}
+#| fig-alt: "A scatterplot emphasizing Old Town Road's #1 song duration versus other songs."
+#| message: false
+
+ggplot(billboard, aes(x = year, y = weeks_at_number_one)) +
+  geom_point(alpha = 0.6, color = "#d95f02") +
+  geom_smooth(method = "lm", se = FALSE, color = "black") +
+  annotate("text", x = 2019, y = 19, label = "Old Town Road", color = "blue", vjust = -1) #Shows where old town road lies +
+  labs(
+    title = "Weeks at #1 by year of release",
+    x = "Year",
+    y = "Weeks at #1"
+  ) +
+  theme_minimal(base_size = 14)
+```
+
+This scatterplot compares song longevity across decades. While most songs cluster at shorter runs, recent hits like *Old Town Road* (annotated) stand out with record-breaking durations, suggesting changes in listening habits and industry dynamics.
+
+[^1]: https://www.cbc.ca/radio/q/blog/why-lil-nas-x-is-putting-the-old-town-road-billboard-controversy-behind-him-1.5101617
+[^2]: https://github.com/rfordatascience/tidytuesday/tree/main/data/2025/2025-08-26
